@@ -1,0 +1,2 @@
+import CustomerOnboardingFormScreen from "@/features/customerOnboarding/CustomerOnboardingFormScreen";
+export default CustomerOnboardingFormScreen;

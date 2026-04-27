@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "SamparkApp",
+    "slug": "SamparkApp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/Sampark_App_Logo.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/Logo2.png",
+        "backgroundColor": "#E6F4FE"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/Sampark_App_Logo.png"
+    },
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

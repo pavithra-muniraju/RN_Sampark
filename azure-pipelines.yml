@@ -1,0 +1,114 @@
+trigger:
+  - develop
+  - UAT
+  - main
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  - group: sampark-webapp-env
+  - name: node_version
+    value: "20.19.4"
+
+jobs:
+  - job: Build_Web
+    displayName: "Build React Native Web"
+    timeoutInMinutes: 60
+
+    steps:
+      - checkout: self
+        clean: true
+
+      - task: SonarQubePrepare@7
+        continueOnError: false
+        inputs:
+          SonarQube: "sq-global-proddevops"
+          scannerMode: "CLI"
+          configMode: "manual"
+          cliProjectKey: "SPK_-_SAMPARK_spk-sampark-webapp-react-native_899a10f0-1e49-4dc8-80ed-05fbd27b15d7"
+          cliProjectName: "spk-sampark-webapp-react-native_webapp"
+          cliSources: "."
+          extraProperties: |
+            sonar.sourceEncoding=UTF-8
+            sonar.exclusions=**/node_modules/**,**/dist/**,**/*.png,**/*.jpg
+
+      # Install Node
+      - task: NodeTool@0
+        displayName: "Install Node.js"
+        inputs:
+          versionSpec: $(node_version)
+
+      # Install Expo CLI
+      - script: |
+          npm install -g expo-cli
+
+        displayName: "Install Expo CLI"
+
+      # Install dependencies
+      - script: |
+          npm install
+        displayName: "Install Dependencies"
+
+      # Verify project structure
+      - script: |
+          ls -la
+          ls -la app
+        displayName: "Verify Structure"
+
+      # Build Web
+      - script: |
+          cat <<EOF > .env
+          API_BASE_URL=$(API_BASE_URL)
+          OFFER_SECURITY_UTIL_KEY=$(OFFER_SECURITY_UTIL_KEY)
+          OFFER_SECURITY_UTIL_INIT_VECTOR=$(OFFER_SECURITY_UTIL_INIT_VECTOR)
+          SECRET_KEY=$(SECRET_KEY)
+          GOOGLE_MAPS_KEY=$(GOOGLE_MAPS_KEY)
+          DRUTA_API_URL=$(DRUTA_API_URL)
+          DRUTA_APIM_SUBSCRIPTION_KEY=$(DRUTA_APIM_SUBSCRIPTION_KEY)
+          EOF
+
+          echo "ENV keys loaded:"
+          cat .env | cut -d '=' -f 1
+
+          npx expo export --platform web
+        displayName: "Create .env and build web"
+        
+
+      # Check build output
+      - script: |
+          ls -la 
+          cd dist
+          ls -la
+        displayName: "Verify Build Output"
+
+      # Zip build folder, admin.app, public and package.json together
+      - script: |
+         echo "Creating deployment zip..."
+          zip -r $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip \
+            dist \
+            serverconfig \
+        displayName: "Create Deployment Zip"
+
+      - task: SonarQubeAnalyze@7
+        continueOnError: true
+
+      - task: SonarQubePublish@7
+        continueOnError: true
+        inputs:
+          pollingTimeoutSec: "1800"
+
+      - task: PublishBuildArtifacts@1
+        displayName: "Publish Web Artifact"
+        inputs:
+          pathToPublish: "$(System.DefaultWorkingDirectory)/dist"
+          artifactName: react-native-web
+          publishLocation: "Container"
+
+    # Publish the zip file as an artifact
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: "$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip"
+          ArtifactName: "ServerArtifact"
+          publishLocation: "Container"
+        displayName: "Publish Server Artifact"
